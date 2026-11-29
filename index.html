@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <button type="button" id="t-ejen" aria-pressed="false">Ejen</button>
     </div>
     <div class="row">
-      <label>Nama<input id="nama" autocomplete="off" placeholder="cth: Kak Ina"></label>
+      <label>Nama<input id="nama" list="namalist" autocomplete="off" placeholder="cth: Kak Ina"><datalist id="namalist"></datalist></label>
       <label>No. telefon (kalau ada)<input id="tel" inputmode="tel" autocomplete="off" placeholder="012-3456789"></label>
     </div>
     <div class="seg" role="group" aria-label="Cara terima" id="modeseg">
@@ -306,6 +306,7 @@ function load(o){
   setType(o.type);renderItems();render();
 }
 function save(){
+  saveCust();
   var o=snapshot();
   if(!o.no){o.no=nextNo();S.no=o.no;S.date=o.date}
   var h=getHist().filter(function(x){return x.no!==o.no});
@@ -329,6 +330,7 @@ $('p-a5').onclick=function(){setPaper('a5')};
 ['nama','tel','alamat','mode','masa','diskaun','bayar','catatan'].forEach(function(i){$(i).addEventListener('input',render);$(i).addEventListener('change',render)});
 $('b-save').onclick=function(){var o=save();toast('Disimpan: '+o.no)};
 $('b-copy').onclick=function(){
+  saveCust();
   var t=toText();
   var fallback=function(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Disalin. Tampal di WhatsApp')}catch(e){toast('Gagal salin')}ta.remove()};
   try{navigator.clipboard.writeText(t).then(function(){toast('Disalin. Tampal di WhatsApp')},fallback)}catch(e){fallback()}
@@ -409,6 +411,27 @@ $('lokchips').addEventListener('click',function(e){var b=e.target.closest('butto
 $('masachips').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;$('masa').value=MASA[+b.dataset.t];render()});
 function fmtTel(v){var d=String(v).replace(/\D/g,'');if(d.indexOf('60')===0&&d.length>9)d='0'+d.slice(2);d=d.slice(0,11);return d.length>3?d.slice(0,3)+'-'+d.slice(3):d}
 $('tel').addEventListener('input',function(){var f=fmtTel($('tel').value);if(f!==$('tel').value)$('tel').value=f;render()});
+var custMem={};
+function getCust(){return store('nbm-cust')||custMem}
+function saveCust(){
+  var n=$('nama').value.trim();if(!n)return;
+  var c=getCust();
+  c[n.toLowerCase()]={nama:n,tel:$('tel').value,alamat:$('alamat').value,mode:$('mode').value,type:S.type,t:Date.now()};
+  custMem=c;store('nbm-cust',c);renderNames();
+}
+function renderNames(){
+  var c=getCust(),a=Object.keys(c).map(function(k){return c[k]}).sort(function(x,y){return y.t-x.t}).slice(0,150);
+  $('namalist').innerHTML=a.map(function(x){return '<option value="'+esc(x.nama)+'"></option>'}).join('');
+}
+function applyCust(){
+  var k=$('nama').value.trim().toLowerCase(),c=getCust()[k];
+  if(!c||$('tel').value||$('alamat').value)return;
+  $('tel').value=c.tel||'';$('alamat').value=c.alamat||'';$('mode').value=c.mode||'kel';setType(c.type||'Pelanggan');
+  render();toast('Maklumat '+c.nama+' diisi daripada rekod');
+}
+$('nama').addEventListener('change',applyCust);
+$('nama').addEventListener('input',function(e){if(!e.inputType||e.inputType==='insertReplacementText')applyCust()});
+renderNames();
 renderItems();setPaper('80');renderHist();render();
 if(location.protocol==='file:'||window.top===window.self&&!/claude\.ai|claudeusercontent/.test(location.host)){$('printnote').textContent='Tekan Cetak bil untuk buka dialog printer. Pilih saiz kertas yang sama dengan pilihan di atas.'}
 </script>
