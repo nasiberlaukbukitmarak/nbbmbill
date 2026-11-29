@@ -90,6 +90,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   .grid{display:block}.sticky{position:static}
   .slip-wrap{border:0;padding:0;background:#fff;display:block;overflow:visible}
   #bill{box-shadow:none;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #bill{padding:4mm 3mm;line-height:1.3;break-inside:avoid;page-break-inside:avoid}
+  #bill .blogo{width:84px;margin-bottom:2px}
+  #bill.a5 .blogo{width:110px}
+  #bill hr{margin:5px 0}
 }
 </style>
 </head>
@@ -324,7 +328,7 @@ $('hist').addEventListener('click',function(e){var b=e.target.closest('button[da
 function setType(t){S.type=t;$('t-pel').setAttribute('aria-pressed',t==='Pelanggan');$('t-ejen').setAttribute('aria-pressed',t==='Ejen')}
 function setPaper(p){S.paper=p;$('p-80').setAttribute('aria-pressed',p==='80');$('p-a5').setAttribute('aria-pressed',p==='a5');
   var s=document.getElementById('pgsize');if(!s){s=document.createElement('style');s.id='pgsize';document.head.appendChild(s)}
-  s.textContent=p==='a5'?'@page{size:A5;margin:10mm}':'@page{size:80mm auto;margin:3mm}';render()}
+  s.textContent=p==='a5'?'@page{size:A5;margin:10mm}':'@page{size:80mm auto;margin:0}';render()}
 $('t-pel').onclick=function(){setType('Pelanggan');render()};
 $('t-ejen').onclick=function(){setType('Ejen');render()};
 $('p-80').onclick=function(){setPaper('80')};
@@ -434,6 +438,8 @@ function applyCust(){
 $('nama').addEventListener('change',applyCust);
 $('nama').addEventListener('input',function(e){if(!e.inputType||e.inputType==='insertReplacementText')applyCust()});
 renderNames();
+window.addEventListener('beforeprint',function(){var b=$('bill'),h=b.offsetHeight;b.style.zoom=h>760?(760/h).toFixed(2):''});
+window.addEventListener('afterprint',function(){$('bill').style.zoom=''});
 renderItems();setPaper('80');renderHist();render();
 if(location.protocol==='file:'||window.top===window.self&&!/claude\.ai|claudeusercontent/.test(location.host)){$('printnote').textContent='Tekan Cetak bil untuk buka dialog printer. Pilih saiz kertas yang sama dengan pilihan di atas.'}
 </script>
