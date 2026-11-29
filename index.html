@@ -53,6 +53,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .qty button{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:1.1rem;cursor:pointer}
 .qty input{width:44px;text-align:center;padding:6px 2px;font-family:var(--f-mono)}
 .item input.pr{font-family:var(--f-mono);padding:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip:active{background:var(--accent);color:var(--accent-fg)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:9px 14px;font:inherit;font-weight:500;cursor:pointer}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
@@ -122,26 +125,29 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <button type="button" id="t-ejen" aria-pressed="false">Ejen</button>
     </div>
     <div class="row">
-      <label>Nama<input id="nama" autocomplete="off" value="Kak Ina"></label>
-      <label>No. telefon<input id="tel" inputmode="tel" autocomplete="off" value="012-3456789"></label>
+      <label>Nama<input id="nama" autocomplete="off" placeholder="cth: Kak Ina"></label>
+      <label>No. telefon (kalau ada)<input id="tel" inputmode="tel" autocomplete="off" placeholder="012-3456789"></label>
     </div>
-    <label>Alamat / lokasi ambil<textarea id="alamat">Lot 123, Taman Bendahara, Kota Bharu, Kelantan</textarea></label>
-    <div class="row">
-      <label>Cara terima
-        <select id="mode">
-          <option value="kel">Hantar dalam Kelantan</option>
-          <option value="luar">Luar Kelantan (transporter)</option>
-          <option value="ambil">Ambil sendiri di kedai</option>
-        </select>
-      </label>
-      <label>Tarikh & masa hantar<input id="masa" autocomplete="off" value="Esok, 7:00 pagi"></label>
+    <div class="seg" role="group" aria-label="Cara terima" id="modeseg">
+      <button type="button" data-m="kel" aria-pressed="true">Hantar Kelantan</button>
+      <button type="button" data-m="luar" aria-pressed="false">Luar Kelantan</button>
+      <button type="button" data-m="ambil" aria-pressed="false">Ambil sendiri</button>
     </div>
+    <select id="mode" hidden aria-hidden="true" tabindex="-1">
+      <option value="kel">Hantar dalam Kelantan</option>
+      <option value="luar">Luar Kelantan (transporter)</option>
+      <option value="ambil">Ambil sendiri di kedai</option>
+    </select>
+    <label><span id="alamat-lbl">Alamat hantar</span><textarea id="alamat" placeholder="No. rumah, jalan, taman, daerah"></textarea></label>
+    <div class="chips" id="lokchips" hidden></div>
+    <label>Masa hantar<input id="masa" autocomplete="off" placeholder="cth: Esok pagi"></label>
+    <div class="chips" id="masachips"></div>
   </section>
 
   <section class="panel">
     <h2>Menu</h2>
     <div id="items"></div>
-    <div class="note">Harga asas RM4.50 (nasi + lauk), daging belengas RM4.80. Harga boleh diubah di setiap baris untuk harga ejen.</div>
+    <div class="note">Harga RM4.50 (nasi + lauk) untuk semua menu. Harga boleh diubah di setiap baris untuk harga ejen.</div>
   </section>
 
   <section class="panel">
@@ -187,7 +193,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <script>
 var MENU=[
   {id:'ayo',n:'Gulai ikan ayo',p:4.5},
-  {id:'daging',n:'Daging belengas',p:4.8},
+  {id:'daging',n:'Daging belengas',p:4.5},
   {id:'kering',n:'Gulai ikan kering',p:4.5},
   {id:'pedas',n:'Ayam pedas',p:4.5},
   {id:'cincang',n:'Ayam cincang',p:4.5},
@@ -197,7 +203,6 @@ var LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADwCAAAAAAbPrZOAABX
 var SHOP={nama:'Nasi Berlauk Bukit Marak',tag:'Rasa Kelantan, dari Bukit Marak untuk semua',wa:'013-5410669',ig:'@nasiberlaukbukitmarak',bayar:'DuitNow QR / bank transfer (Bumi Semarak Builders Enterprise)'};
 var S={type:'Pelanggan',paper:'80',qty:{},price:{},no:null};
 MENU.forEach(function(m){S.qty[m.id]=0;S.price[m.id]=m.p});
-S.qty.ayo=3;S.qty.pedas=2;S.qty.daging=1;
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function rm(n){return 'RM'+(Math.round(n*100)/100).toFixed(2)}
@@ -254,11 +259,12 @@ $('items').addEventListener('click',function(e){
   $('q-'+id).value=S.qty[id];render();
 });
 function render(){
+  syncMode();
   var c=calc(),no=S.no||peekNo(),mode=$('mode').value;
   var h='<div class="c"><img class="blogo" alt="NBBM" src="'+LOGO+'"><h3>'+SHOP.nama+'</h3><div>'+esc(SHOP.tag)+'</div><div>WhatsApp '+SHOP.wa+'</div></div><hr>'+
    '<table><tr><td>No. bil</td><td class="r b">'+no+'</td></tr><tr><td>Tarikh</td><td class="r">'+esc(S.date||now())+'</td></tr>'+
    '<tr><td>Jenis</td><td class="r">'+S.type+'</td></tr></table><hr>'+
-   '<div class="b">'+esc($('nama').value||'-')+'</div><div>'+esc($('tel').value)+'</div>'+
+   '<div class="b">'+esc($('nama').value||'-')+'</div>'+($('tel').value?'<div>'+esc($('tel').value)+'</div>':'')+
    ($('alamat').value?'<div>'+esc($('alamat').value).replace(/\n/g,'<br>')+'</div>':'')+
    '<hr><table><tr><td>Cara terima</td><td class="r">'+MODE_TXT[mode]+'</td></tr>'+
    ($('masa').value?'<tr><td>Masa</td><td class="r">'+esc($('masa').value)+'</td></tr>':'')+'</table><hr>';
@@ -278,7 +284,7 @@ function render(){
 function toText(){
   var c=calc(),mode=$('mode').value,no=S.no||peekNo(),t=[];
   t.push('*'+SHOP.nama.toUpperCase()+'*','No. bil: '+no,'Tarikh: '+(S.date||now()),'Jenis: '+S.type,'');
-  t.push('Nama: '+$('nama').value,'Tel: '+$('tel').value);
+  t.push('Nama: '+$('nama').value);if($('tel').value)t.push('Tel: '+$('tel').value);
   if($('alamat').value)t.push('Alamat: '+$('alamat').value);
   t.push('Terima: '+MODE_TXT[mode]+($('masa').value?' ('+$('masa').value+')':''),'');
   c.lines.forEach(function(l){t.push(l.n+' '+l.q+' x '+l.p.toFixed(2)+' = '+l.t.toFixed(2))});
@@ -371,7 +377,7 @@ function loadOrder(o){
     if(x)S.qty[m.id]=parseInt(x[1]);
   });
   S.no=o.no;S.date=o.masa||now();setType('Pelanggan');
-  $('nama').value=o.nama;$('tel').value=o.telefon;$('alamat').value=o.alamat;
+  $('nama').value=o.nama;$('tel').value=fmtTel(o.telefon);$('alamat').value=o.alamat;
   $('masa').value=((o.tarikh||'')+' '+(o.slot||'')).trim();
   $('catatan').value=o.notes||'';$('diskaun').value='0';$('bayar').value='unpaid';
   var packs=0;MENU.forEach(function(m){packs+=S.qty[m.id]});
@@ -386,6 +392,23 @@ function loadOrder(o){
   else toast('Bil '+o.no+' diisi. Semak status bayaran.');
   window.scrollTo({top:0,behavior:'smooth'});
 }
+
+var LOK=['Lembah Sireh','Tunjung','Makey Pagi, Bandar Kota Bharu','Jelawat','Taman Bendahara','Mydin Tunjong','Jeti Tok Bali','Warung Kampung Bukit Marak','Kedai Patti, Airport Kota Bharu','Ruang Abqari, Kok Lanas'];
+var MASA=['Hari ini','Esok pagi','Esok, 6:00 pagi','Esok, 7:00 pagi','Malam ini, 9:00 malam'];
+$('lokchips').innerHTML=LOK.map(function(l,i){return '<button type="button" class="chip" data-l="'+i+'">'+esc(l)+'</button>'}).join('');
+$('masachips').innerHTML=MASA.map(function(l,i){return '<button type="button" class="chip" data-t="'+i+'">'+esc(l)+'</button>'}).join('');
+function syncMode(){
+  var m=$('mode').value;
+  Array.prototype.forEach.call(document.querySelectorAll('#modeseg button'),function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});
+  $('alamat-lbl').textContent=m==='ambil'?'Lokasi ambil':'Alamat hantar';
+  $('alamat').placeholder=m==='ambil'?'Pilih lokasi di bawah atau tulis':'No. rumah, jalan, taman, daerah';
+  $('lokchips').hidden=m!=='ambil';
+}
+$('modeseg').addEventListener('click',function(e){var b=e.target.closest('button[data-m]');if(!b)return;$('mode').value=b.dataset.m;render()});
+$('lokchips').addEventListener('click',function(e){var b=e.target.closest('button[data-l]');if(!b)return;$('alamat').value='Ambil di '+LOK[+b.dataset.l];render()});
+$('masachips').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;$('masa').value=MASA[+b.dataset.t];render()});
+function fmtTel(v){var d=String(v).replace(/\D/g,'');if(d.indexOf('60')===0&&d.length>9)d='0'+d.slice(2);d=d.slice(0,11);return d.length>3?d.slice(0,3)+'-'+d.slice(3):d}
+$('tel').addEventListener('input',function(){var f=fmtTel($('tel').value);if(f!==$('tel').value)$('tel').value=f;render()});
 renderItems();setPaper('80');renderHist();render();
 if(location.protocol==='file:'||window.top===window.self&&!/claude\.ai|claudeusercontent/.test(location.host)){$('printnote').textContent='Tekan Cetak bil untuk buka dialog printer. Pilih saiz kertas yang sama dengan pilihan di atas.'}
 </script>
