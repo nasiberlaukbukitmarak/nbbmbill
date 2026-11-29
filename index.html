@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Bil Nasi Berlauk Bukit Marak</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -38,9 +38,11 @@ header .sub{margin:10px 0 0;font-weight:600;font-size:1rem;border-top:1px solid 
 h2{font-family:var(--f-display);font-size:1.05rem;font-weight:600;color:var(--accent);margin:0}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.item{grid-template-columns:88px minmax(0,1fr);row-gap:6px}.item>div:first-child{grid-column:1/-1}.item .qty{justify-self:end}header{padding:14px}.logo{width:56px;height:56px}h1{font-size:1.2rem}}
+@media(max-width:480px){.panel .item{grid-template-columns:96px minmax(0,1fr);row-gap:6px}.item>div:first-child{grid-column:1/-1}.item .qty{justify-self:end}header{padding:14px}.logo{width:56px;height:56px}h1{font-size:1.2rem}}
 label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);min-width:0}
-input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+button,summary{touch-action:manipulation}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
 textarea{resize:vertical;min-height:58px}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
