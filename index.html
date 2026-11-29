@@ -79,11 +79,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 #bill .big td{font-size:14px;font-weight:600;padding-top:3px}
 #bill .stamp{display:inline-block;border:2px solid #1b1b1b;padding:1px 8px;font-weight:600;letter-spacing:.1em;margin-top:4px}
 @media print{
-  body{background:#fff;padding:0}
-  .wrap>header,.grid>.panel,.sticky>.panel,.sticky>.btns,.sticky>.note,.toast,.hist{display:none!important}
+  html,body{background:#fff!important;margin:0;padding:0}
+  .wrap{max-width:none;margin:0;padding:0}
+  .wrap>header,.grid>div:first-child,.sticky>.btns,.sticky>.seg,.sticky>.note,.toast{display:none!important}
   .grid{display:block}.sticky{position:static}
   .slip-wrap{border:0;padding:0;background:#fff;display:block;overflow:visible}
-  #bill{box-shadow:none;margin:0 auto}
+  #bill{box-shadow:none;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
 </head>
