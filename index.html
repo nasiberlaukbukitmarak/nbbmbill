@@ -63,7 +63,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .btn.danger{color:var(--warn)}
 .note{font-size:.8rem;color:var(--muted)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:.85rem;z-index:20}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:.85rem;z-index:20}
 .hist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
 .hist button{display:flex;justify-content:space-between;gap:8px;text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:8px 10px;font:inherit;cursor:pointer}
 .hist .m{font-family:var(--f-mono);font-size:.8rem}
@@ -83,7 +83,19 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 #bill .tot td{font-weight:600}
 #bill .big td{font-size:14px;font-weight:600;padding-top:3px}
 #bill .stamp{display:inline-block;border:2px solid #1b1b1b;padding:1px 8px;font-weight:600;letter-spacing:.1em;margin-top:4px}
+a.btn{text-decoration:none;display:inline-block;text-align:center}
+.pill{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+.pill.paid{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+#bar{display:none}
+@media(max-width:820px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  #bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;gap:8px;align-items:center;background:var(--panel);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #bar .tot{flex:1;min-width:0;line-height:1.2}
+  #bar .tot small{display:block;color:var(--muted);font-size:.72rem}
+  #bar .tot b{font-family:var(--f-mono);font-size:1.1rem}
+}
 @media print{
+  #bar{display:none!important}
   html,body{background:#fff!important;margin:0;padding:0}
   .wrap{max-width:none;margin:0;padding:0}
   .wrap>header,.grid>div:first-child,.sticky>.btns,.sticky>.seg,.sticky>.note,.toast{display:none!important}
@@ -168,6 +180,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
         </select>
       </label>
     </div>
+    <label>Tarikh bil<input id="tbil" type="datetime-local"></label>
+    <div class="btns" style="align-items:center"><button class="btn" id="tbil-now" type="button">Guna masa sekarang</button><span class="note">Tukar jika bil ini untuk tarikh lain.</span></div>
     <label>Catatan<input id="catatan" autocomplete="off" placeholder="cth: kurang pedas, sambal asing"></label>
     <div class="net"><span>Jumlah bayar</span><b id="net">RM0.00</b></div>
   </section>
@@ -181,7 +195,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <aside class="sticky">
   <div class="btns">
     <button class="btn primary" id="b-print" type="button">Cetak / Simpan PDF</button>
-    <button class="btn" id="b-copy" type="button">Salin untuk WhatsApp</button>
+    <button class="btn" id="b-copy" type="button">Salin teks bil</button>
+    <a class="btn" id="b-wa" target="_blank" rel="noopener" href="#">Hantar ke WhatsApp</a>
     <button class="btn" id="b-save" type="button">Simpan</button>
     <button class="btn danger" id="b-new" type="button">Bil baru</button>
   </div>
@@ -194,6 +209,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </aside>
 </div>
 </div>
+<div id="bar"><div class="tot"><small>Jumlah bayar</small><b id="bar-net">RM0.00</b></div>
+  <a class="btn" id="bar-wa" target="_blank" rel="noopener" href="#">WhatsApp</a>
+  <button class="btn primary" id="bar-print" type="button">Cetak</button></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -218,12 +236,12 @@ var mem={hist:[],ctr:{}};
 function getHist(){return store('nbm-hist')||mem.hist}
 function setHist(h){mem.hist=h;store('nbm-hist',h)}
 function nextNo(){
-  var d=new Date(),ds=String(d.getFullYear()).slice(2)+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
-  var c=store('nbm-ctr')||mem.ctr;var n=(c[ds]||0)+1;c={};c[ds]=n;mem.ctr=c;store('nbm-ctr',c);
+  var d=billDate(),ds=String(d.getFullYear()).slice(2)+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
+  var c=store('nbm-ctr')||mem.ctr;var n=(c[ds]||0)+1;c[ds]=n;mem.ctr=c;store('nbm-ctr',c);
   return 'NBM-'+ds+'-'+('00'+n).slice(-3);
 }
 function peekNo(){
-  var d=new Date(),ds=String(d.getFullYear()).slice(2)+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
+  var d=billDate(),ds=String(d.getFullYear()).slice(2)+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
   var c=store('nbm-ctr')||mem.ctr;return 'NBM-'+ds+'-'+('00'+((c[ds]||0)+1)).slice(-3);
 }
 function calc(){
@@ -285,7 +303,7 @@ function render(){
    '<div class="c" style="margin-top:6px">Bayaran: '+esc(SHOP.bayar)+'</div>'+
    ($('catatan').value?'<hr><div>Nota: '+esc($('catatan').value)+'</div>':'')+
    '<hr><div class="c">Terima kasih! Wajib cuba lagi.<br>'+SHOP.ig+'</div>';
-  $('net').textContent=rm(c.total);var el=$('bill');el.innerHTML=h;el.className=S.paper==='a5'?'a5':'';
+  $('net').textContent=rm(c.total);updateWA();var el=$('bill');el.innerHTML=h;el.className=S.paper==='a5'?'a5':'';
 }
 function toText(){
   var c=calc(),mode=$('mode').value,no=S.no||peekNo(),t=[];
@@ -307,14 +325,14 @@ function snapshot(){
     f:{nama:$('nama').value,tel:$('tel').value,alamat:$('alamat').value,mode:$('mode').value,masa:$('masa').value,diskaun:$('diskaun').value,bayar:$('bayar').value,catatan:$('catatan').value}};
 }
 function load(o){
-  S.no=o.no;S.date=o.date;S.type=o.type;S.qty=Object.assign({},o.qty);S.price=Object.assign({},o.price);
+  S.web=false;S.no=o.no;S.date=o.date;S.type=o.type;setTbil(o.date);S.qty=Object.assign({},o.qty);S.price=Object.assign({},o.price);
   Object.keys(o.f).forEach(function(k){$(k).value=o.f[k]});
   setType(o.type);renderItems();render();
 }
 function save(){
   saveCust();
   var o=snapshot();
-  if(!o.no){o.no=nextNo();S.no=o.no;S.date=o.date}
+  if(!o.no){o.no=nextNo();S.no=o.no;S.date=o.date;setTbil(S.date)}
   var h=getHist().filter(function(x){return x.no!==o.no});
   o.total=calc().total;h.unshift(o);setHist(h.slice(0,60));
   renderHist();render();return o;
@@ -343,7 +361,7 @@ $('b-copy').onclick=function(){
 };
 $('b-print').onclick=function(){save();try{window.print()}catch(e){}toast('Bil disimpan. Jika dialog cetak tak muncul, guna fail HTML')};
 $('b-new').onclick=function(){
-  S.no=null;S.date=null;MENU.forEach(function(m){S.qty[m.id]=0;S.price[m.id]=m.p});
+  S.web=false;S.no=null;S.date=null;$('tbil').value='';MENU.forEach(function(m){S.qty[m.id]=0;S.price[m.id]=m.p});
   ['nama','tel','alamat','masa','catatan'].forEach(function(i){$(i).value=''});
   $('diskaun').value='0';$('mode').value='kel';$('bayar').value='paid';setType('Pelanggan');renderItems();render();$('nama').focus();
 };
@@ -360,7 +378,7 @@ function renderW(){
   var el=$('w-list');
   if(!W.orders.length){el.innerHTML='<div class="note">Tiada tempahan untuk tarikh ini.</div>';return}
   el.innerHTML=W.orders.map(function(o,i){
-    return '<button type="button" data-w="'+i+'"><span style="min-width:0"><span class="m">'+esc(o.no)+'</span> · '+esc(o.nama)+'<br><span class="note">'+esc(o.items)+'</span></span><span class="m">'+rm(o.total)+'</span></button>'}).join('');
+    return '<button type="button" data-w="'+i+'"><span style="min-width:0"><span class="m">'+esc(o.no)+'</span> · '+esc(o.nama)+'<br><span class="note">'+esc(o.items)+'</span><br><span class="pill'+(o.status==='paid'?' paid':'')+'">'+(PAYTXT[o.status]||'Belum bayar')+'</span></span><span class="m">'+rm(o.total)+'</span></button>'}).join('');
 }
 $('w-pull').onclick=function(){
   var url=$('w-url').value.trim(),key=$('w-key').value.trim();
@@ -384,10 +402,10 @@ function loadOrder(o){
     var r=new RegExp('(\\d+)\\s*x\\s*'+NAMES[m.id],'i'),x=r.exec(o.items);
     if(x)S.qty[m.id]=parseInt(x[1]);
   });
-  S.no=o.no;S.date=o.masa||now();setType('Pelanggan');
+  S.no=o.no;S.date=o.masa||now();setTbil(S.date);setType('Pelanggan');
   $('nama').value=o.nama;$('tel').value=fmtTel(o.telefon);$('alamat').value=o.alamat;
   $('masa').value=((o.tarikh||'')+' '+(o.slot||'')).trim();
-  $('catatan').value=o.notes||'';$('diskaun').value='0';$('bayar').value='unpaid';
+  $('catatan').value=o.notes||'';$('diskaun').value='0';$('bayar').value=({paid:1,unpaid:1,cod:1})[o.status]?o.status:'unpaid';S.web=true;
   var packs=0;MENU.forEach(function(m){packs+=S.qty[m.id]});
   var mode='ambil';
   if(/hantar/i.test(o.mode)){
@@ -440,6 +458,30 @@ $('nama').addEventListener('input',function(e){if(!e.inputType||e.inputType==='i
 renderNames();
 window.addEventListener('beforeprint',function(){var b=$('bill'),h=b.offsetHeight;b.style.zoom=h>760?(760/h).toFixed(2):''});
 window.addEventListener('afterprint',function(){$('bill').style.zoom=''});
+var PAYTXT={paid:'Sudah bayar',unpaid:'Belum bayar',cod:'Bayar masa terima'};
+function updateWA(){
+  var d=$('tel').value.replace(/\D/g,'');if(d.indexOf('0')===0)d='6'+d;
+  var h='https://wa.me/'+(d.length>=10?d:'')+'?text='+encodeURIComponent(toText());
+  $('b-wa').href=h;$('bar-wa').href=h;$('bar-net').textContent=rm(calc().total);
+}
+$('b-wa').addEventListener('click',function(){save()});
+$('bar-wa').addEventListener('click',function(){save()});
+$('bar-print').onclick=function(){$('b-print').click()};
+$('bayar').addEventListener('change',function(){
+  if(!S.web||!S.no)return;
+  var url=$('w-url').value.trim(),key=$('w-key').value.trim();
+  if(!url||!key)return;
+  var q=url+(url.indexOf('?')<0?'?':'&')+'action=setpaid&key='+encodeURIComponent(key)+'&no='+encodeURIComponent(S.no)+'&status='+$('bayar').value;
+  fetch(q).then(function(r){return r.json()}).then(function(j){
+    if(j.ok){toast('Status bayaran dikemas kini dalam Sheet');W.orders.forEach(function(o){if(o.no===S.no)o.status=$('bayar').value});renderW()}
+    else toast('Sheet tak dikemas kini: '+(j.error||'ralat'));
+  }).catch(function(){toast('Gagal sambung ke Sheet')});
+});
+var DRE=/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+function billDate(){var m=DRE.exec(S.date||'');return m?new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5]):new Date()}
+function setTbil(str){var m=DRE.exec(str||'');$('tbil').value=m?m[3]+'-'+m[2]+'-'+m[1]+'T'+m[4]+':'+m[5]:''}
+$('tbil').addEventListener('input',function(){var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec($('tbil').value);S.date=m?m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5]:null;render()});
+$('tbil-now').onclick=function(){S.date=null;$('tbil').value='';render()};
 renderItems();setPaper('80');renderHist();render();
 if(location.protocol==='file:'||window.top===window.self&&!/claude\.ai|claudeusercontent/.test(location.host)){$('printnote').textContent='Tekan Cetak bil untuk buka dialog printer. Pilih saiz kertas yang sama dengan pilihan di atas.'}
 </script>
